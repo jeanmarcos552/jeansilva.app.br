@@ -56,6 +56,27 @@ docker run -p 3000:3000 portfolio
 
 ## CI/CD pipeline
 
+### Portfolio assistant
+
+The Next.js server queries Ollama at `OLLAMA_URL` (default
+`http://127.0.0.1:11434`) using `OLLAMA_MODEL` (default `qwen2.5:3b`).
+With Ollama running, run `ollama pull qwen2.5:3b` once. The model selects
+an answer from the public profile. If unavailable, keyword search takes over.
+The conversation is scoped to the page. The service also indexes public
+GitHub repository metadata and root npm and Composer dependencies for one hour.
+It needs no GitHub token or personal Codex session.
+
+For the Docker deployment, provision Ollama once on a host with enough memory.
+The workflow detects the optional private network on subsequent deploys.
+
+```bash
+docker network create portfolio-ai
+docker run -d --name portfolio-ollama --network portfolio-ai --restart unless-stopped -v portfolio-models:/root/.ollama ollama/ollama
+docker exec portfolio-ollama ollama pull qwen2.5:3b
+```
+
+### Deployment
+
 Every push to `main` triggers a GitHub Actions workflow that runs:
 
 1. **Lint** — ESLint with `eslint-config-next`

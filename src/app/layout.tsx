@@ -1,27 +1,21 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
 import "./globals.css"
 import { Header } from "@/components/Header"
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
+const title = "Jean Marcos — Engenheiro de IA e Software"
+const description = "Agentes de IA, automação de processos e mais de 10 anos em engenharia de software web e mobile. Projetos e experiência de Jean Marcos em Goiânia."
 
 export const metadata: Metadata = {
-  title: "Jean Marcos — Desenvolvedor Sênior React Native & React",
-  description:
-    "Desenvolvedor Sênior com 10+ anos de experiência em React Native, React e TypeScript. Baseado em Goiânia, GO.",
-  keywords: ["React Native", "React", "TypeScript", "Next.js", "Desenvolvedor Sênior", "Goiânia"],
+  title, description,
   authors: [{ name: "Jean Marcos Vieira da Silva" }],
-  openGraph: {
-    title: "Jean Marcos — Desenvolvedor Sênior",
-    description: "10+ anos de experiência em produtos digitais em produção.",
-    type: "website",
-  },
+  openGraph: { title, description, locale: "pt_BR", type: "website" },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="pt-BR" className={GeistSans.variable + " " + GeistMono.variable}>
       <body>
         <Header />
         <main>{children}</main>

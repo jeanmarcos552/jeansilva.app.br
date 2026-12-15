@@ -1,34 +1,31 @@
 export const personal = {
   name: "Jean Marcos",
   fullName: "Jean Marcos Vieira da Silva",
-  title: "Engenheiro de Software Sênior",
-  stack: ["React Native & React · TypeScript", "IA & Agentes", "10+ anos de experiência"],
+  title: "Engenheiro de IA",
   location: "Goiânia, GO",
   email: "jean.silva552@gmail.com",
   github: "https://github.com/jeanmarcos552",
   linkedin: "https://www.linkedin.com/in/jean-marcos-full-stack/",
   summary:
-    "Engenheiro Full Stack com 10+ anos de experiência construindo aplicações web e mobile de alta performance — do backend robusto à interface que o usuário realmente usa.",
+    "Crio agentes de IA que conectam sistemas e automatizam tarefas. São mais de 10 anos desenvolvendo produtos web e mobile.",
   openToWork: "Aberto a oportunidades remotas, híbridas ou presenciais em Goiânia.",
 }
 
 export const stats = [
-  { value: "10+", label: "anos de experiência" },
-  { value: "10k+", label: "usuários ativos" },
-  { value: "2.8 → 4.0", label: "avaliação nas lojas" },
-  { value: "6", label: "devs liderados" },
-]
-
-export const achievements = [
-  "Aplicações mobile publicadas em produção.",
-  "Refatoração de sistemas legados em PHP puro para Laravel moderno.",
-  "Integração de câmera, QR Code e leitura facial em apps React Native.",
+  { value: "10+", label: "anos em engenharia de software" },
+  { value: "10 mil+", label: "usuários mensais no App do Formando" },
+  { value: "2,8 → 4,0", label: "avaliação do app nas lojas" },
+  { value: "4 a 6", label: "desenvolvedores que coordenei" },
 ]
 
 export const skills = [
   {
+    category: "Inteligência artificial",
+    items: ["OpenAI", "Claude", "Claude Code", "Tool calling", "Orquestração multiagente", "AWS Rekognition"],
+  },
+  {
     category: "Mobile",
-    items: ["React Native", "Expo", "EAS Build", "Push Notifications", "Deep Linking", "Apple Store", "Google Play"],
+    items: ["React Native", "Flutter", "Expo", "EAS Build", "Push Notifications", "Deep Linking", "Apple Store", "Google Play"],
   },
   {
     category: "Frontend",
@@ -50,22 +47,30 @@ export const skills = [
     category: "Observabilidade",
     items: ["Sentry", "Crashlytics", "Datadog"],
   },
-  {
-    category: "IA Generativa",
-    items: ["Anthropic API (Claude)", "LangChain", "Function Calling", "Agentes de IA"],
-  },
 ]
 
 export const experiences = [
   {
-    role: "Desenvolvedor Sênior React / React Native",
-    company: "B2 Agência",
+    role: "Engenheiro de Inteligência Artificial",
+    company: "Seja B2 / eFormei",
     location: "Goiânia, GO",
-    period: "Mar 2021 — atual",
+    period: "Jul 2026 — atual",
     current: true,
     highlights: [
+      "Desenvolvo agentes que consultam APIs, bancos de dados e sistemas corporativos para automatizar processos.",
+      "Orquestro agentes com Claude Code e defino quando uma ação externa, um merge ou um deploy precisa de revisão humana.",
+      "Acompanho cada entrega desde a definição do problema com as equipes até os testes e a validação com os usuários.",
+    ],
+  },
+  {
+    role: "Desenvolvedor Full Stack e Mobile Sênior",
+    company: "Seja B2",
+    location: "Goiânia, GO",
+    period: "Jul 2023 — Jun 2026",
+    current: false,
+    highlights: [
       "Referência técnica de portfólio com 10+ apps mobile, coordenando time de 4 a 6 devs com mentoria e code review.",
-      "Elevei avaliação do App do Formando (10k+ usuários/mês) de 2.8 para 4.0 via refatoração, melhorias de performance e processo de QA.",
+      "Elevei avaliação do App do Formando (10k+ usuários/mês) de 2,8 para 4,0 via refatoração, melhorias de performance e processo de QA.",
       "Implantei CI/CD com GitHub Actions + Fastlane, reduzindo publicação nas lojas de dias a minutos por release.",
       "Introduzi Git/GitFlow, testes automatizados (Jest, Detox) e observabilidade (Sentry, Datadog) na equipe.",
     ],
@@ -119,12 +124,28 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "Portfolio",
-    description:
-      "Este site. Construído com Next.js 16, TypeScript e Tailwind CSS. Deploy automatizado na Vercel.",
-    stack: ["Next.js", "TypeScript", "Tailwind CSS"],
+    title: "Ada",
+    description: "Uma assistente que transforma mensagens em consultas e propostas de ação no eFormei.",
+    highlights: [
+      "O modelo interpreta a solicitação e escolhe uma ferramenta a partir dos comandos disponíveis.",
+      "A aplicação confere as permissões de cada contato e solicita aprovação antes de alterar uma tarefa.",
+      "Cada conversa mantém o próprio contexto para que uma pessoa possa retomar o assunto.",
+    ],
+    stack: ["Rust", "Codex CLI", "SQLite", "APIs REST"],
     status: "online",
-    github: "https://github.com/jeanmarcos552/portfolio",
+    github: null,
+    live: null,
+  },
+  {
+    title: "Check-in facial",
+    description: "Entrada em eventos pelo celular, com reconhecimento facial para participantes e equipes.",
+    highlights: [
+      "Integrei o aplicativo à API de validação de acesso e ao AWS Rekognition.",
+      "O fluxo permite confirmar a entrada sem bilhete impresso.",
+    ],
+    stack: ["React Native", "AWS Rekognition", "Laravel", "MySQL"],
+    status: "concluido",
+    github: null,
     live: null,
   },
   {
@@ -138,7 +159,7 @@ export const projects: Project[] = [
     ],
     stack: ["React Native", "TypeScript", "Compound Components", "react-hook-form", "Zod", "Reanimated"],
     status: "concluido",
-    github: "https://github.com/jeanmarcos552/jean-app-front/tree/main/src/components/ui",
+    github: "https://github.com/jeanmarcos552/toogether-app-front/tree/main/src/components/ui",
     live: null,
   },
   {
@@ -154,6 +175,14 @@ export const projects: Project[] = [
     status: "concluido",
     github: "https://github.com/jeanmarcos552/node-ws-boilerplate",
     live: null,
+  },
+  {
+    title: "Este portfólio",
+    description: "Um assistente para consultar minha trajetória, com visualização 3D interativa e busca local.",
+    stack: ["Next.js", "Three.js", "Ollama", "TypeScript"],
+    status: "online",
+    github: "https://github.com/jeanmarcos552/jeansilva.app.br",
+    live: "#hero",
   },
   {
     title: "CV Reviewer Agent",

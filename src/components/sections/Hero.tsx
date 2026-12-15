@@ -1,114 +1,157 @@
+"use client"
+
+import dynamic from "next/dynamic"
+import { useEffect, useRef, useState } from "react"
+import { ArrowDown, ArrowUp, ArrowUpRight, Sparkles, X, Move, Pause, Play, RotateCcw } from "lucide-react"
 import { personal } from "@/lib/data"
 
+const Core = dynamic(() => import("../Core"), { ssr: false })
+const prompts = ["Como funciona a Ada?", "Quais resultados alcançou?", "Projetos com Flutter no GitHub?"]
+
+type Message = {
+  question: string
+  topic: string
+  answer: string
+  source: string
+  label: string
+  link: string
+  evidence?: { name: string; url: string; detail: string }[]
+}
+
 export function Hero() {
+  const [chat, setChat] = useState(false)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [pending, setPending] = useState("")
+  const [error, setError] = useState("")
+  const [paused, setPaused] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [webgl, setWebgl] = useState<boolean>()
+  const [drag, setDrag] = useState({ x: 0, y: 0 })
+  const input = useRef<HTMLInputElement>(null)
+  const feed = useRef<HTMLDivElement>(null)
+  const art = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const latest = messages.at(-1)
+
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => setPaused(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    let checked = false
+    const observer = new IntersectionObserver(([entry]) => {
+      setHidden(!entry.isIntersecting)
+      if (!checked && entry.isIntersecting) {
+        checked = true
+        const probe = document.createElement("canvas").getContext("webgl2")
+        setWebgl(Boolean(probe))
+        probe?.getExtension("WEBGL_lose_context")?.loseContext()
+      }
+    })
+    observer.observe(art.current!)
+    return () => {
+      observer.disconnect()
+      media.removeEventListener("change", sync)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (chat) {
+      input.current?.focus({ preventScroll: true })
+      feed.current?.scrollTo(0, feed.current.scrollHeight)
+    }
+  }, [chat, messages, pending])
+
+  function close() {
+    setChat(false)
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
+  }
+
+  async function ask(question: string) {
+    question = question.trim()
+    if (!question || pending) return
+    setError("")
+    setPending(question)
+    input.current!.value = ""
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, previous: messages.slice(-3).map(message => message.topic) }),
+        signal: AbortSignal.timeout(46000),
+      })
+      if (response.status === 429) {
+        setError("Muitas consultas neste minuto. Tente novamente em instantes.")
+        return
+      }
+      if (!response.ok) throw new Error()
+      const reply = await response.json()
+      setMessages(history => [...history.slice(-19), { question, ...reply }])
+    } catch {
+      setError("Não consegui consultar o perfil. Tente novamente.")
+    } finally {
+      setPending("")
+    }
+  }
+
   return (
-    <section
-      id="hero"
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        maxWidth: "768px",
-        margin: "0 auto",
-        padding: "0 1.5rem",
-      }}
-    >
-      <div style={{ paddingTop: "56px" }}>
-        <div style={{ marginBottom: "1.5rem" }}>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              fontFamily: "var(--font-geist-mono)",
-              fontSize: "0.75rem",
-              padding: "0.35rem 0.75rem",
-              backgroundColor: "rgba(74,222,128,0.08)",
-              color: "#4ade80",
-              border: "1px solid rgba(74,222,128,0.2)",
-              borderRadius: "999px",
-            }}
-          >
-            <span style={{ width: "7px", height: "7px", borderRadius: "50%", backgroundColor: "#4ade80" }} />
-            {personal.openToWork}
-          </span>
+    <section className={chat ? "hero chatting" : "hero"} id="hero">
+      <div className="wrap intro">
+        <div className="pitch" hidden={chat}>
+          <div className="availability"><i/> Disponível para oportunidades</div>
+          <h1>{personal.name}<span>.</span></h1>
+          <p className="role">{personal.title}</p>
+          <p className="summary">{personal.summary}</p>
+          <div className="actions">
+            <button className="primary" ref={trigger} onClick={() => setChat(true)}><Sparkles size={19}/> Conversar com minha IA</button>
+            <a className="secondary" href="#projetos">Ver projetos <ArrowDown size={17}/></a>
+          </div>
         </div>
-
-        <p
-          style={{
-            fontFamily: "var(--font-geist-mono)",
-            fontSize: "0.8125rem",
-            color: "var(--accent)",
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            marginBottom: "1.25rem",
-          }}
-        >
-          Olá, me chamo
-        </p>
-
-        <h1
-          style={{
-            fontSize: "clamp(2.5rem, 8vw, 4rem)",
-            fontWeight: 700,
-            lineHeight: 1.1,
-            letterSpacing: "-0.03em",
-            color: "var(--text)",
-            marginBottom: "0.5rem",
-          }}
-        >
-          {personal.name}
-        </h1>
-
-        <h2
-          style={{
-            fontSize: "clamp(1.25rem, 4vw, 2rem)",
-            fontWeight: 400,
-            color: "var(--muted)",
-            marginBottom: "1.75rem",
-            lineHeight: 1.3,
-          }}
-        >
-          {personal.title}
-          {personal.stack.map((s) => (
-            <span key={s}>
-              <span style={{ color: "var(--border)" }}> | </span>
-              <span style={{ color: "var(--text)" }}>{s}</span>
-            </span>
-          ))}
-        </h2>
-
-        <p
-          style={{
-            fontSize: "1rem",
-            lineHeight: 1.75,
-            color: "var(--muted)",
-            maxWidth: "520px",
-            marginBottom: "2.5rem",
-          }}
-        >
-          {personal.summary}
-        </p>
-
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          <a href="#projetos" className="btn-primary">
-            Ver projetos
-          </a>
-
-          <a href={personal.github} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
-            </svg>
-            GitHub
-          </a>
-
-          <a href={personal.linkedin} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-            </svg>
-            LinkedIn
-          </a>
+        {chat && <div className="chat" onKeyDown={e => { if (e.key === "Escape") close() }}>
+          <div className="chatHead">
+            <Sparkles size={21}/> Assistente do Jean
+            <button disabled={!!pending} aria-label="Limpar conversa" onClick={() => { setMessages([]); setError("") }}><RotateCcw size={17}/></button>
+            <button aria-label="Fechar conversa" onClick={close}><X size={20}/></button>
+          </div>
+          <div ref={feed} className="feed" role="log" aria-live="polite">
+            <p>Olá! Posso consultar a trajetória do Jean e encontrar exemplos nos projetos públicos dele no GitHub.</p>
+            {messages.map((message, index) => <div key={index}>
+              <p className="question">{message.question}</p>
+              <p>{message.answer}</p>
+              {message.evidence?.map(item => (
+                <a key={item.name} href={item.url} target="_blank" rel="noreferrer">
+                  {item.name} · {item.detail} <ArrowUpRight size={13}/>
+                </a>
+              ))}
+              <a href={message.link} target={message.link.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">
+                {message.source} · {message.label} <ArrowUpRight size={13}/>
+              </a>
+            </div>)}
+            {pending && <><p className="question">{pending}</p><p>Consultando o perfil…</p></>}
+            {error && <p role="alert">{error}</p>}
+          </div>
+          {!messages.length && !pending && <div className="prompts">
+            {prompts.map(prompt => <button key={prompt} onClick={() => ask(prompt)}>{prompt}</button>)}
+          </div>}
+          <form onSubmit={e => { e.preventDefault(); ask(input.current!.value) }}>
+            <input ref={input} maxLength={500} required placeholder="Pergunte sobre o Jean…" aria-label="Pergunta sobre o Jean"/>
+            <button className="primary" aria-label="Enviar" disabled={!!pending}><ArrowUp size={20}/></button>
+          </form>
+        </div>}
+        <div ref={art} className="art">
+          <div className="scene" aria-hidden="true"
+            onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={e => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                setDrag(value => ({ x: value.x + e.movementX * 0.008, y: value.y + e.movementY * 0.008 }))
+              }
+            }}>
+            {webgl ? <Core paused={paused || hidden} drag={drag} busy={!!pending} topic={chat ? latest?.topic : undefined}/> : <div className="fallback"/>}
+          </div>
+          {webgl && <div className="orbitControls">
+            <button onClick={() => setPaused(!paused)} aria-label={paused ? "Animar visualização" : "Pausar animação"}>{paused ? <Play size={13}/> : <Pause size={13}/>}</button>
+            {chat && (pending || latest) ? pending ? "Consultando fontes…" : latest?.source + " · " + latest?.label : <><Move size={14}/> Arraste para girar</>}
+          </div>}
         </div>
       </div>
     </section>

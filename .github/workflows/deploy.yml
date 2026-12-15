@@ -80,6 +80,11 @@ jobs:
             echo "→ Pulling imagem..."
             sudo docker pull $IMAGE
 
+            NETWORK=bridge
+            if sudo docker network inspect portfolio-ai >/dev/null 2>&1; then
+              NETWORK=portfolio-ai
+            fi
+
             echo "→ Parando container atual..."
             sudo docker stop portfolio 2>/dev/null || true
             sudo docker rm portfolio 2>/dev/null || true
@@ -87,6 +92,8 @@ jobs:
             echo "→ Subindo novo container..."
             sudo docker run -d \
               --name portfolio \
+              --network "$NETWORK" \
+              -e OLLAMA_URL=http://portfolio-ollama:11434 \
               --restart unless-stopped \
               -p 3000:3000 \
               $IMAGE
