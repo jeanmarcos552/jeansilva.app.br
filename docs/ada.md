@@ -4,7 +4,7 @@ O acesso privado fica em `/ada/painel`. O chat do portfólio fica em `/ada/conve
 
 ## Configuração
 
-Use as variáveis de [.env.ada.example](../.env.ada.example). Defina uma senha exclusiva de pelo menos 16 caracteres em `ADA_ADMIN_PASSWORD` e um segredo aleatório com pelo menos 32 caracteres em `ADA_SESSION_SECRET`. É possível gerar o segredo com `openssl rand -hex 32`. Configure `ADA_PUBLIC_URL` com a origem HTTPS real do portfólio. No desenvolvimento local, use a origem HTTP do próprio servidor.
+Use as variáveis de [.env.ada.example](../.env.ada.example). Defina uma senha exclusiva de pelo menos 12 caracteres em `ADA_ADMIN_PASSWORD` e um segredo aleatório com pelo menos 32 caracteres em `ADA_SESSION_SECRET`. É possível gerar o segredo com `openssl rand -hex 32`. Configure `ADA_PUBLIC_URL` com a origem HTTPS real do portfólio. No desenvolvimento local, use a origem HTTP do próprio servidor.
 
 A aplicação grava o conteúdo no arquivo `ada.json` dentro de `ADA_DATA_DIR`. No Docker, indique um caminho dentro de um volume persistente, como `/data/ada`, e dê acesso de escrita ao usuário da aplicação. Execute uma instância do Next.js por conjunto de dados. Faça backup do volume antes de trocar de servidor. Preserve o segredo junto da configuração privada para poder reusar a autorização da agenda após a migração.
 
