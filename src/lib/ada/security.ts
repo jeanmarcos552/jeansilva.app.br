@@ -11,7 +11,8 @@ export function secret() {
 }
 
 export function panelConfigured() {
-  return Boolean(secret() && (process.env.ADA_ADMIN_PASSWORD?.length ?? 0) >= 16)
+  const passwordLength = process.env.ADA_ADMIN_PASSWORD?.length ?? 0
+  return Boolean(secret() && passwordLength >= 12 && passwordLength <= 512)
 }
 
 function constantMatch(left: string, right: string) {
