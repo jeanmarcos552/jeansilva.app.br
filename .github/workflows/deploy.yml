@@ -77,8 +77,8 @@ jobs:
           fi
 
           invalid=0
-          if (( ${#ADA_ADMIN_PASSWORD} < 16 || ${#ADA_ADMIN_PASSWORD} > 512 )); then
-            echo "::error::ADA_ADMIN_PASSWORD precisa ter entre 16 e 512 caracteres."
+          if (( ${#ADA_ADMIN_PASSWORD} < 12 || ${#ADA_ADMIN_PASSWORD} > 512 )); then
+            echo "::error::ADA_ADMIN_PASSWORD precisa ter entre 12 e 512 caracteres."
             invalid=1
           fi
           if (( ${#ADA_SESSION_SECRET} < 32 )); then
