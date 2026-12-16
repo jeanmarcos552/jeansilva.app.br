@@ -65,6 +65,28 @@ jobs:
       packages: read
 
     steps:
+      - name: Validar credenciais da Ada
+        shell: bash
+        env:
+          ADA_ADMIN_PASSWORD: ${{ secrets.ADA_ADMIN_PASSWORD }}
+          ADA_SESSION_SECRET: ${{ secrets.ADA_SESSION_SECRET }}
+        run: |
+          if [[ -z "$ADA_ADMIN_PASSWORD" && -z "$ADA_SESSION_SECRET" ]]; then
+            echo "::notice::Painel da Ada desativado neste ambiente."
+            exit 0
+          fi
+
+          invalid=0
+          if (( ${#ADA_ADMIN_PASSWORD} < 16 || ${#ADA_ADMIN_PASSWORD} > 512 )); then
+            echo "::error::ADA_ADMIN_PASSWORD precisa ter entre 16 e 512 caracteres."
+            invalid=1
+          fi
+          if (( ${#ADA_SESSION_SECRET} < 32 )); then
+            echo "::error::ADA_SESSION_SECRET precisa ter pelo menos 32 caracteres."
+            invalid=1
+          fi
+          exit "$invalid"
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
         env:
@@ -122,8 +144,13 @@ jobs:
             healthy() {
               for attempt in $(seq 1 12); do
                 if curl --fail --silent --max-time 2 http://127.0.0.1:3000/llms.txt >/dev/null &&
-                   curl --fail --silent --max-time 2 http://127.0.0.1:3000/api/ada/panel >/dev/null; then
-                  return 0
+                   PANEL_STATUS="$(curl --fail --silent --max-time 2 http://127.0.0.1:3000/api/ada/panel)"; then
+                  if [ -z "${ADA_ADMIN_PASSWORD:-}${ADA_SESSION_SECRET:-}" ] ||
+                     printf '%s' "$PANEL_STATUS" | grep -q '"configured":true'; then
+                    return 0
+                  fi
+                  echo "O painel da Ada não recebeu uma configuração válida no contêiner."
+                  return 1
                 fi
                 sleep 2
               done
