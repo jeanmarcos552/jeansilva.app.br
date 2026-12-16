@@ -1,13 +1,15 @@
 "use client"
 
-import { Canvas, useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
-import { AdditiveBlending, Color, Group, Vector3 } from "three"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useEffect, useMemo, useRef } from "react"
+import { AdditiveBlending, Color, Group, MathUtils, ShaderMaterial, Vector2, Vector3 } from "three"
+
+export type CorePhase = "idle" | "thinking" | "done"
 
 type CoreProps = {
   paused: boolean
-  busy: boolean
-  topic?: string
+  phase: CorePhase
+  focus: readonly [number, number]
   drag: { x: number, y: number }
 }
 
@@ -67,15 +69,45 @@ function makeCloud() {
   return { positions: new Float32Array(positions), colors: new Float32Array(colors), sizes: new Float32Array(sizes) }
 }
 
-function Particles({ paused, drag, busy, topic }: CoreProps) {
+function Particles({ paused, drag, phase, focus }: CoreProps) {
   const cloud = useMemo(() => makeCloud(), [])
+  const uniforms = useMemo(() => ({
+    warm: { value: 0 },
+    success: { value: 0 },
+    pulse: { value: 0 },
+    focusCenter: { value: new Vector2() },
+  }), [])
   const group = useRef<Group>(null)
+  const material = useRef<ShaderMaterial>(null)
   const rotation = useRef(0)
+  const speed = useRef(0.105)
+  const pulseTime = useRef(0)
+  const invalidate = useThree(state => state.invalidate)
+
+  useEffect(() => { invalidate() }, [invalidate, paused, phase, focus, drag])
+
   useFrame(({ pointer }, delta) => {
-    const object = group.current!
-    if (!paused) rotation.current += Math.min(delta, 0.06) * (busy ? 1.5 : 0.105)
+    const object = group.current
+    const shader = material.current?.uniforms
+    if (!object || !shader) return
+
+    const dt = Math.min(delta, 0.06)
+    const thinking = phase === "thinking"
+    const blend = paused ? 1 : 1 - Math.exp(-dt * 6)
+    shader.warm.value = MathUtils.lerp(shader.warm.value, Number(thinking), blend)
+    shader.success.value = MathUtils.lerp(shader.success.value, Number(phase === "done"), blend)
+    const center = shader.focusCenter.value as Vector2
+    center.set(MathUtils.lerp(center.x, focus[0], blend), MathUtils.lerp(center.y, focus[1], blend))
+
+    if (!paused) {
+      speed.current = MathUtils.damp(speed.current, thinking ? 0.28 : 0.105, 3, dt)
+      rotation.current += dt * speed.current
+      pulseTime.current = thinking ? pulseTime.current + dt : 0
+    }
+    shader.pulse.value = paused ? 0 : (1 - Math.cos(pulseTime.current * 2.7)) * 0.5
+    object.scale.setScalar(1 + shader.warm.value * shader.pulse.value * 0.02)
     object.rotation.set(0.13 + drag.y - pointer.y * 0.16, drag.x + pointer.x * 0.16, -0.06)
-    object.children[0].rotation.y = rotation.current + (topic?.length ?? 0) * 0.24
+    object.children[0].rotation.y = rotation.current
   })
   return (
     <group ref={group}>
@@ -85,27 +117,42 @@ function Particles({ paused, drag, busy, topic }: CoreProps) {
           <bufferAttribute attach="attributes-color" args={[cloud.colors, 3]}/>
           <bufferAttribute attach="attributes-size" args={[cloud.sizes, 1]}/>
         </bufferGeometry>
-        <shaderMaterial transparent depthWrite={false} blending={AdditiveBlending}
+        <shaderMaterial ref={material} uniforms={uniforms} transparent depthWrite={false} blending={AdditiveBlending}
           vertexShader={`
             attribute float size;
             attribute vec3 color;
+            uniform float warm;
+            uniform float success;
+            uniform float pulse;
+            uniform vec2 focusCenter;
             varying vec3 tint;
             varying float brightness;
+            varying float emphasis;
             void main() {
               vec4 view = modelViewMatrix * vec4(position, 1.);
               gl_Position = projectionMatrix * view;
-              gl_PointSize = max(1., size * 11. / -view.z);
               brightness = 1. - smoothstep(5.0, 8.6, -view.z);
-              tint = color;
+              float front = 1. - smoothstep(5.65, 6.85, -view.z);
+              float region = 1. - smoothstep(0.12, 0.65, distance(view.xy, focusCenter));
+              emphasis = region * front * min(1., warm + success * 0.42);
+              gl_PointSize = max(1., size * 11. / -view.z) * (1. + emphasis * (0.34 + warm * pulse * 0.13));
+              float luminosity = max(color.r, max(color.g, color.b));
+              tint = mix(color, vec3(1., 0.72, 0.28) * luminosity, warm * 0.78);
+              tint = mix(tint, vec3(0.24, 0.92, 0.61) * luminosity, success * 0.82);
+              tint = mix(tint, mix(vec3(1., 0.92, 0.61), vec3(0.58, 1., 0.76), success), emphasis * 0.55);
             }
           `}
           fragmentShader={`
+            uniform float warm;
+            uniform float pulse;
             varying vec3 tint;
             varying float brightness;
+            varying float emphasis;
             void main() {
               float d = distance(gl_PointCoord, vec2(.5));
               float glow = exp(-d * d * 15.);
-              gl_FragColor = vec4(tint, glow * (.24 + .76 * brightness));
+              float intensity = 1. - warm * 0.14 + emphasis * (0.65 + warm * pulse * 0.24);
+              gl_FragColor = vec4(tint, glow * (.24 + .76 * brightness) * intensity);
             }
           `}/>
       </points>

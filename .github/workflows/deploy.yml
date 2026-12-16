@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: portfolio-production
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -36,7 +40,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=long
             type=raw,value=latest
 
       - name: Configurar Docker Buildx
@@ -66,39 +70,85 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+          DEPLOY_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          ADA_ADMIN_PASSWORD: ${{ secrets.ADA_ADMIN_PASSWORD }}
+          ADA_SESSION_SECRET: ${{ secrets.ADA_SESSION_SECRET }}
+          ADA_GOOGLE_CLIENT_ID: ${{ secrets.ADA_GOOGLE_CLIENT_ID }}
+          ADA_GOOGLE_CLIENT_SECRET: ${{ secrets.ADA_GOOGLE_CLIENT_SECRET }}
         with:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          envs: GHCR_TOKEN,GH_REPO
+          envs: GHCR_TOKEN,GH_REPO,RELEASE_SHA,DEPLOY_RUN,ADA_ADMIN_PASSWORD,ADA_SESSION_SECRET,ADA_GOOGLE_CLIENT_ID,ADA_GOOGLE_CLIENT_SECRET
           script: |
-            IMAGE="ghcr.io/$GH_REPO:latest"
-
-            echo "→ Autenticando no GHCR..."
-            echo "$GHCR_TOKEN" | sudo docker login ghcr.io -u jeanmarcos552 --password-stdin
-
-            echo "→ Pulling imagem..."
-            sudo docker pull $IMAGE
+            set -eu
+            IMAGE="ghcr.io/$GH_REPO:sha-$RELEASE_SHA"
+            PREVIOUS="portfolio-previous-$DEPLOY_RUN"
+            printf '%s\n' "$GHCR_TOKEN" | sudo docker login ghcr.io -u jeanmarcos552 --password-stdin
+            sudo docker pull "$IMAGE"
 
             NETWORK=bridge
+            OLLAMA_URL=http://127.0.0.1:11434
             if sudo docker network inspect portfolio-ai >/dev/null 2>&1; then
               NETWORK=portfolio-ai
+              OLLAMA_URL=http://portfolio-ollama:11434
             fi
 
-            echo "→ Parando container atual..."
-            sudo docker stop portfolio 2>/dev/null || true
-            sudo docker rm portfolio 2>/dev/null || true
+            sudo docker volume create portfolio-ada >/dev/null
+            sudo docker run --rm --user 0 --entrypoint sh -v portfolio-ada:/data "$IMAGE" \
+              -ec 'chown 1001:1001 /data && chmod 700 /data'
 
-            echo "→ Subindo novo container..."
-            sudo docker run -d \
+            umask 077
+            ADA_ENV_FILE="$(mktemp)"
+            trap 'rm -f "$ADA_ENV_FILE"' EXIT
+            printf '%s\n' \
+              "OLLAMA_URL=$OLLAMA_URL" \
+              "ADA_PUBLIC_URL=https://jeansilva.app.br" \
+              "ADA_DATA_DIR=/data" \
+              "ADA_ADMIN_PASSWORD=${ADA_ADMIN_PASSWORD:-}" \
+              "ADA_SESSION_SECRET=${ADA_SESSION_SECRET:-}" \
+              "ADA_GOOGLE_CLIENT_ID=${ADA_GOOGLE_CLIENT_ID:-}" \
+              "ADA_GOOGLE_CLIENT_SECRET=${ADA_GOOGLE_CLIENT_SECRET:-}" > "$ADA_ENV_FILE"
+
+            if sudo docker container inspect portfolio >/dev/null 2>&1; then
+              sudo docker rename portfolio "$PREVIOUS"
+              if ! sudo docker stop "$PREVIOUS"; then
+                sudo docker rename "$PREVIOUS" portfolio
+                exit 1
+              fi
+            fi
+
+            healthy() {
+              for attempt in $(seq 1 12); do
+                if curl --fail --silent --max-time 2 http://127.0.0.1:3000/llms.txt >/dev/null &&
+                   curl --fail --silent --max-time 2 http://127.0.0.1:3000/api/ada/panel >/dev/null; then
+                  return 0
+                fi
+                sleep 2
+              done
+              return 1
+            }
+
+            if sudo docker run -d \
               --name portfolio \
               --network "$NETWORK" \
-              -e OLLAMA_URL=http://portfolio-ollama:11434 \
+              --env-file "$ADA_ENV_FILE" \
+              -v portfolio-ada:/data \
               --restart unless-stopped \
               -p 3000:3000 \
-              $IMAGE
+              "$IMAGE" && healthy; then
+              if sudo docker container inspect "$PREVIOUS" >/dev/null 2>&1; then
+                sudo docker rm "$PREVIOUS"
+              fi
+              echo "Deploy concluído."
+              exit 0
+            fi
 
-            echo "→ Limpando imagens antigas..."
-            sudo docker image prune -f
-
-            echo "✓ Deploy concluído."
+            echo "Nova versão indisponível. Restaurando o contêiner anterior quando existir."
+            sudo docker rm -f portfolio 2>/dev/null || true
+            if sudo docker container inspect "$PREVIOUS" >/dev/null 2>&1; then
+              sudo docker rename "$PREVIOUS" portfolio
+              sudo docker start portfolio
+            fi
+            exit 1

@@ -1,0 +1,23 @@
+# Jean Marcos — Portfólio profissional
+
+> Jean Marcos Vieira da Silva é engenheiro de IA em Goiânia, GO. Tem mais de 10 anos de experiência em engenharia de software, com aplicações web e mobile em produção.
+
+Na Seja B2, Jean desenvolve agentes de IA que consultam APIs, bancos de dados e sistemas corporativos para automatizar tarefas. Seu trabalho inclui orquestração de agentes, validação com usuários e revisão humana antes de ações externas, merges ou deploys.
+
+Ada é sua assistente pessoal para atualizar tarefas no Kanban, acompanhar OKRs e consultar ou atualizar recebimentos. No portfólio, a Ada ajuda recrutadores a conhecer a trajetória profissional e encontrar exemplos nos repositórios públicos de Jean.
+
+Como referência técnica mobile, Jean coordenou de 4 a 6 desenvolvedores. O App do Formando, com mais de 10 mil usuários por mês, passou de 2,8 para 4,0 na avaliação das lojas após refatoração, melhorias de desempenho e ajustes no processo de QA. Sua experiência inclui React Native, Flutter, React, TypeScript, Node.js e Laravel.
+
+## Portfólio
+
+- [Perfil profissional](https://jeansilva.app.br/)
+- [Experiência profissional e resultados](https://jeansilva.app.br/#experiencia)
+- [Projetos selecionados](https://jeansilva.app.br/#projetos)
+- [Habilidades e tecnologias](https://jeansilva.app.br/#habilidades)
+- [Conversar com a Ada](https://jeansilva.app.br/ada/conversar)
+
+## Código e contato
+
+- [Repositórios públicos no GitHub](https://github.com/jeanmarcos552)
+- [Perfil no LinkedIn](https://www.linkedin.com/in/jean-marcos-full-stack/)
+- [Contato profissional](https://jeansilva.app.br/#contato)

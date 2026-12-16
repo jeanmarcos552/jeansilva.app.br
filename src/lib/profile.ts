@@ -13,7 +13,7 @@ const topics = {
   },
   ada: {
     label: "Ada", link: "#projetos", terms: /\bada\b|assistente|codex|mensagens|whatsapp|exemplo de agente/,
-    answer: "Na Ada, uma pessoa pode pedir pelo WhatsApp para mudar o prazo de uma tarefa. O Codex CLI interpreta o pedido, a aplicação verifica a permissão do contato e apresenta a proposta para aprovação. O contexto fica separado por conversa.",
+    answer: "Uso a Ada como assistente pessoal no dia a dia. Com uma mensagem, posso atualizar tarefas no Kanban, acompanhar meus OKRs e consultar ou atualizar meus recebimentos. Antes de alterar uma tarefa, a Ada confere as permissões e pede aprovação.",
   },
   facial: {
     label: "Check-in facial", link: "#projetos", terms: /facial|rosto|rekognition|visao computacional|entrada|check.in/,
@@ -62,6 +62,14 @@ function search(text: string): Topic {
   if (/\bada\b/.test(query)) return "ada"
   return names.find(name => name !== "resumo" && topics[name].terms.test(query))
     ?? (topics.resumo.terms.test(query) ? "resumo" : "desconhecido")
+}
+
+export function publicProfileAnswer(question: string) {
+  if (/\b(sal[aá]rio|ganha|cpf|senha|idade|filh[oa]|endere[çc]o|esposa|pol[ií]tica|religi[aã]o)\b/i.test(question)) return null
+  const topic = search(question)
+  if (topic === "desconhecido") return null
+  const { label, answer, link } = topics[topic]
+  return { topic, label, answer, link: "/" + link, source: "Portfólio" }
 }
 
 async function selectTopic(question: string, previous: string[]) {

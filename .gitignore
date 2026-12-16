@@ -60,3 +60,4 @@ next-env.d.ts
 # claude code (arquivos internos da ferramenta)
 CLAUDE.md
 AGENTS.md
+/.ada-private/

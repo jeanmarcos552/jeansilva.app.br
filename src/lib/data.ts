@@ -13,8 +13,8 @@ export const personal = {
 
 export const stats = [
   { value: "10+", label: "anos em engenharia de software" },
-  { value: "10 mil+", label: "usuários mensais no App do Formando" },
-  { value: "2,8 → 4,0", label: "avaliação do app nas lojas" },
+  { value: "10 mil+", label: "usuários mensais em um aplicativo de eventos" },
+  { value: "2,8 → 4,0", label: "evolução da nota do aplicativo nas lojas" },
   { value: "4 a 6", label: "desenvolvedores que coordenei" },
 ]
 
@@ -125,7 +125,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     title: "Ada",
-    description: "Uma assistente que transforma mensagens em consultas e propostas de ação no eFormei.",
+    description: "Minha assistente pessoal no dia a dia. Com uma mensagem, posso atualizar tarefas no Kanban, acompanhar meus OKRs e consultar ou atualizar meus recebimentos.",
     highlights: [
       "O modelo interpreta a solicitação e escolhe uma ferramenta a partir dos comandos disponíveis.",
       "A aplicação confere as permissões de cada contato e solicita aprovação antes de alterar uma tarefa.",

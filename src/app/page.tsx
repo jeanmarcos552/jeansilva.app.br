@@ -5,14 +5,14 @@ import { Experience } from "@/components/sections/Experience"
 import { Projects } from "@/components/sections/Projects"
 import { Contact } from "@/components/sections/Contact"
 import { Footer } from "@/components/sections/Footer"
-import { stats } from "@/lib/data"
+import { PointerGlow } from "@/components/PointerGlow"
+import { Highlights } from "@/components/sections/Highlights"
 
 export default function Home() {
   return <>
+    <PointerGlow />
     <Hero />
-    <dl className="wrap metrics">
-      {stats.map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}
-    </dl>
+    <Highlights />
     <Projects />
     <Experience />
     <Skills />

@@ -1,28 +1,39 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useRef, useState } from "react"
-import { ArrowDown, ArrowUp, ArrowUpRight, Sparkles, X, Move, Pause, Play, RotateCcw } from "lucide-react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { ArrowDown, ArrowUp, ArrowUpRight, Bot, Cpu, Sparkles, X, Move, Pause, Play, RotateCcw } from "lucide-react"
+import type { Reply } from "@/lib/ada/replies"
 import { personal } from "@/lib/data"
+import type { CorePhase } from "../Core"
 
 const Core = dynamic(() => import("../Core"), { ssr: false })
 const prompts = ["Como funciona a Ada?", "Quais resultados alcançou?", "Projetos com Flutter no GitHub?"]
+const greeting = "Olá, sou a Ada. Posso contar sobre a experiência do Jean e buscar exemplos nos projetos públicos dele no GitHub."
 
-type Message = {
-  question: string
-  topic: string
-  answer: string
-  source: string
-  label: string
-  link: string
-  evidence?: { name: string; url: string; detail: string }[]
+const regions = [
+  { name: "remuneracao", point: [0.87, 0.7], match: /\b(?:salari\w*|remuner\w*|pretensao|faixa|ganha\w*)\b/ },
+  { name: "agenda", point: [-0.72, -0.86], match: /\b(?:agenda\w*|reuniao|horarios?|marcar|call|entrevista)\b/ },
+  { name: "contato", point: [0.84, -0.69], match: /\b(?:contato|linkedin|e-mail|email|whatsapp)\b/ },
+  { name: "resultados", point: [0.08, -1.03], match: /\b(?:resultados?|impacto|metricas?|alcanc\w*|desempenho)\b/ },
+  { name: "projetos", point: [-0.9, 0.46], match: /\b(?:projetos?|repositorios?|github|codigo aberto|case)\b/ },
+  { name: "agentes", point: [0.02, 1.02], match: /\b(?:ada|agentes?|ia|assistente|llm|ollama|automac\w*)\b/ },
+  { name: "tecnologias", point: [1.04, 0.06], match: /\b(?:tecnologias?|stack|framework\w*|linguagens?|flutter|react|node|typescript|python|laravel)\b/ },
+  { name: "experiencia", point: [-1, -0.27], match: /\b(?:carreira|experiencias?|trajetoria|trabalho|empresas?|equipe|lider\w*)\b/ },
+] as const
+const defaultRegion = { name: "perfil", point: [0.08, 0.17] } as const
+
+function questionRegion(question: string) {
+  const plain = question.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+  return regions.find(region => region.match.test(plain)) ?? defaultRegion
 }
 
 export function Hero() {
   const [chat, setChat] = useState(false)
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<(Reply & { question: string })[]>([])
   const [pending, setPending] = useState("")
-  const [error, setError] = useState("")
+  const [completed, setCompleted] = useState(false)
+  const [failure, setFailure] = useState<{ question: string; message: string }>()
   const [paused, setPaused] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [webgl, setWebgl] = useState<boolean>()
@@ -32,6 +43,12 @@ export function Hero() {
   const art = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const latest = messages.at(-1)
+  const phase: CorePhase = !chat ? "idle" : pending ? "thinking" : completed ? "done" : "idle"
+  const region = questionRegion(pending || latest?.question || "")
+  const sceneStyle = {
+    "--ada-focus-x": (50 + region.point[0] * 27) + "%",
+    "--ada-focus-y": (50 - region.point[1] * 27) + "%",
+  } as CSSProperties
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)")
@@ -60,35 +77,51 @@ export function Hero() {
       input.current?.focus({ preventScroll: true })
       feed.current?.scrollTo(0, feed.current.scrollHeight)
     }
-  }, [chat, messages, pending])
+  }, [chat, messages, pending, failure])
+
+  useEffect(() => {
+    if (!completed) return
+    const timeout = window.setTimeout(() => setCompleted(false), 1800)
+    return () => window.clearTimeout(timeout)
+  }, [completed])
 
   function close() {
     setChat(false)
+    setCompleted(false)
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
   }
 
   async function ask(question: string) {
     question = question.trim()
-    if (!question || pending) return
-    setError("")
+    if (question.length < 2 || pending) return
+    setFailure(undefined)
+    setCompleted(false)
     setPending(question)
-    input.current!.value = ""
+    if (input.current?.value.trim() === question) input.current.value = ""
     try {
-      const response = await fetch("/api/chat", {
+      const request = fetch("/api/ada/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, previous: messages.slice(-3).map(message => message.topic) }),
+        body: JSON.stringify({ question, history: messages.slice(-3).map(message => message.question), withSlotText: true }),
         signal: AbortSignal.timeout(46000),
       })
+      // Keep fast lookups visible long enough to show the color change.
+      const cue = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? undefined : new Promise<void>(resolve => window.setTimeout(resolve, 560))
+      const [response] = await Promise.all([request, cue])
       if (response.status === 429) {
-        setError("Muitas consultas neste minuto. Tente novamente em instantes.")
+        setFailure({ question, message: "Muitas consultas neste minuto. Aguarde um instante antes de tentar novamente." })
         return
       }
       if (!response.ok) throw new Error()
-      const reply = await response.json()
+      const reply: Reply = await response.json()
       setMessages(history => [...history.slice(-19), { question, ...reply }])
-    } catch {
-      setError("Não consegui consultar o perfil. Tente novamente.")
+      setCompleted(true)
+    } catch (error) {
+      const message = error instanceof TypeError ? "Perdi a conexão com o servidor."
+        : error instanceof DOMException && error.name === "TimeoutError" ? "A consulta demorou mais que o esperado."
+        : "Não consegui responder a esta pergunta."
+      setFailure({ question, message })
     } finally {
       setPending("")
     }
@@ -103,42 +136,60 @@ export function Hero() {
           <p className="role">{personal.title}</p>
           <p className="summary">{personal.summary}</p>
           <div className="actions">
-            <button className="primary" ref={trigger} onClick={() => setChat(true)}><Sparkles size={19}/> Conversar com minha IA</button>
+            <button className="primary adaTrigger" ref={trigger} onClick={() => setChat(true)}>
+              Conversar com a Ada
+              <span className="adaOrbit" aria-hidden="true">
+                <Sparkles size={18}/>
+                <Bot size={18}/>
+                <Cpu size={18}/>
+              </span>
+            </button>
             <a className="secondary" href="#projetos">Ver projetos <ArrowDown size={17}/></a>
           </div>
         </div>
         {chat && <div className="chat" onKeyDown={e => { if (e.key === "Escape") close() }}>
           <div className="chatHead">
-            <Sparkles size={21}/> Assistente do Jean
-            <button disabled={!!pending} aria-label="Limpar conversa" onClick={() => { setMessages([]); setError("") }}><RotateCcw size={17}/></button>
+            <Sparkles size={21}/> Ada
+            <button disabled={!!pending} aria-label="Limpar conversa" onClick={() => { setMessages([]); setFailure(undefined); setCompleted(false) }}><RotateCcw size={17}/></button>
             <button aria-label="Fechar conversa" onClick={close}><X size={20}/></button>
           </div>
-          <div ref={feed} className="feed" role="log" aria-live="polite">
-            <p>Olá! Posso consultar a trajetória do Jean e encontrar exemplos nos projetos públicos dele no GitHub.</p>
+          <div ref={feed} className="feed" role="log" aria-label="Histórico da conversa" aria-live="polite" tabIndex={0}>
+            <p className="chatGreeting">
+              <span className="sr-only">{greeting}</span>
+              <span aria-hidden="true">
+                {Array.from(greeting, (character, index) => (
+                  <span key={index} style={{ animationDelay: (100 + index * 14) + "ms" }}>{character}</span>
+                ))}
+              </span>
+            </p>
             {messages.map((message, index) => <div key={index}>
               <p className="question">{message.question}</p>
               <p>{message.answer}</p>
-              {message.evidence?.map(item => (
+              {message.evidence?.map(item => item.url ? (
                 <a key={item.name} href={item.url} target="_blank" rel="noreferrer">
-                  {item.name} · {item.detail} <ArrowUpRight size={13}/>
+                  {item.name}{item.detail && " · " + item.detail} <ArrowUpRight size={13}/>
                 </a>
-              ))}
+              ) : <p key={item.name}>{item.name}</p>)}
               <a href={message.link} target={message.link.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">
                 {message.source} · {message.label} <ArrowUpRight size={13}/>
               </a>
             </div>)}
             {pending && <><p className="question">{pending}</p><p>Consultando o perfil…</p></>}
-            {error && <p role="alert">{error}</p>}
+            {failure && <div>
+              <p className="question">{failure.question}</p>
+              <p role="alert">{failure.message}</p>
+              <button className="chatRetry" type="button" onClick={() => ask(failure.question)}>Tentar novamente</button>
+            </div>}
           </div>
           {!messages.length && !pending && <div className="prompts">
             {prompts.map(prompt => <button key={prompt} onClick={() => ask(prompt)}>{prompt}</button>)}
           </div>}
           <form onSubmit={e => { e.preventDefault(); ask(input.current!.value) }}>
-            <input ref={input} maxLength={500} required placeholder="Pergunte sobre o Jean…" aria-label="Pergunta sobre o Jean"/>
+            <input ref={input} minLength={2} maxLength={500} required placeholder="Pergunte sobre o Jean…" aria-label="Pergunta sobre o Jean"/>
             <button className="primary" aria-label="Enviar" disabled={!!pending}><ArrowUp size={20}/></button>
           </form>
         </div>}
-        <div ref={art} className="art">
+        <div ref={art} className="art" data-phase={phase} data-focus={region.name} data-paused={paused || hidden} style={sceneStyle}>
           <div className="scene" aria-hidden="true"
             onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
             onPointerMove={e => {
@@ -146,11 +197,12 @@ export function Hero() {
                 setDrag(value => ({ x: value.x + e.movementX * 0.008, y: value.y + e.movementY * 0.008 }))
               }
             }}>
-            {webgl ? <Core paused={paused || hidden} drag={drag} busy={!!pending} topic={chat ? latest?.topic : undefined}/> : <div className="fallback"/>}
+            {webgl ? <Core paused={paused || hidden} drag={drag} phase={phase} focus={region.point}/> : <div className="fallback"/>}
           </div>
           {webgl && <div className="orbitControls">
             <button onClick={() => setPaused(!paused)} aria-label={paused ? "Animar visualização" : "Pausar animação"}>{paused ? <Play size={13}/> : <Pause size={13}/>}</button>
-            {chat && (pending || latest) ? pending ? "Consultando fontes…" : latest?.source + " · " + latest?.label : <><Move size={14}/> Arraste para girar</>}
+            {phase === "thinking" ? "Consultando fontes…" : phase === "done" ? "Resposta pronta."
+              : chat && latest ? latest.source + " · " + latest.label : <><Move size={14}/> Arraste para girar</>}
           </div>}
         </div>
       </div>
