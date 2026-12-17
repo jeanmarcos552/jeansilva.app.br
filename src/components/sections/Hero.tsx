@@ -4,12 +4,12 @@ import dynamic from "next/dynamic"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ArrowDown, ArrowUp, ArrowUpRight, Bot, Cpu, Sparkles, X, Move, Pause, Play, RotateCcw } from "lucide-react"
 import type { Reply } from "@/lib/ada/replies"
-import { personal } from "@/lib/data"
+import { personal, recruiterGreeting as greeting } from "@/lib/data"
+import { AnswerTyping } from "../AnswerTyping"
 import type { CorePhase } from "../Core"
 
 const Core = dynamic(() => import("../Core"), { ssr: false })
 const prompts = ["Como funciona a Ada?", "Quais resultados alcançou?", "Projetos com Flutter no GitHub?"]
-const greeting = "Olá, sou a Ada. Posso contar sobre a experiência do Jean e buscar exemplos nos projetos públicos dele no GitHub."
 
 const regions = [
   { name: "remuneracao", point: [0.87, 0.7], match: /\b(?:salari\w*|remuner\w*|pretensao|faixa|ganha\w*)\b/ },
@@ -30,7 +30,8 @@ function questionRegion(question: string) {
 
 export function Hero() {
   const [chat, setChat] = useState(false)
-  const [messages, setMessages] = useState<(Reply & { question: string })[]>([])
+  const [messages, setMessages] = useState<(Reply & { id: number; question: string })[]>([])
+  const [animateReply, setAnimateReply] = useState(false)
   const [pending, setPending] = useState("")
   const [completed, setCompleted] = useState(false)
   const [failure, setFailure] = useState<{ question: string; message: string }>()
@@ -42,6 +43,7 @@ export function Hero() {
   const feed = useRef<HTMLDivElement>(null)
   const art = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const nextMessageId = useRef(0)
   const latest = messages.at(-1)
   const phase: CorePhase = !chat ? "idle" : pending ? "thinking" : completed ? "done" : "idle"
   const region = questionRegion(pending || latest?.question || "")
@@ -87,6 +89,7 @@ export function Hero() {
 
   function close() {
     setChat(false)
+    setAnimateReply(false)
     setCompleted(false)
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
   }
@@ -102,7 +105,7 @@ export function Hero() {
       const request = fetch("/api/ada/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history: messages.slice(-3).map(message => message.question), withSlotText: true }),
+        body: JSON.stringify({ question, history: messages.slice(-6).map(message => message.question), withSlotText: true }),
         signal: AbortSignal.timeout(46000),
       })
       // Keep fast lookups visible long enough to show the color change.
@@ -115,7 +118,9 @@ export function Hero() {
       }
       if (!response.ok) throw new Error()
       const reply: Reply = await response.json()
-      setMessages(history => [...history.slice(-19), { question, ...reply }])
+      const id = ++nextMessageId.current
+      setMessages(history => [...history.slice(-19), { ...reply, id, question }])
+      setAnimateReply(true)
       setCompleted(true)
     } catch (error) {
       const message = error instanceof TypeError ? "Perdi a conexão com o servidor."
@@ -162,17 +167,18 @@ export function Hero() {
                 ))}
               </span>
             </p>
-            {messages.map((message, index) => <div key={index}>
+            {messages.map(message => <div key={message.id}>
               <p className="question">{message.question}</p>
-              <p>{message.answer}</p>
-              {message.evidence?.map(item => item.url ? (
-                <a key={item.name} href={item.url} target="_blank" rel="noreferrer">
-                  {item.name}{item.detail && " · " + item.detail} <ArrowUpRight size={13}/>
-                </a>
-              ) : <p key={item.name}>{item.name}</p>)}
-              <a href={message.link} target={message.link.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">
-                {message.source} · {message.label} <ArrowUpRight size={13}/>
-              </a>
+              <AnswerTyping answer={message.answer} animate={animateReply && message.id === latest?.id} feed={feed}>
+                {message.evidence?.map(item => item.url ? (
+                  <a key={item.name} href={item.url} target="_blank" rel="noreferrer">
+                    {item.name}{item.detail && " · " + item.detail} <ArrowUpRight size={13}/>
+                  </a>
+                ) : <p key={item.name}>{item.name}</p>)}
+                {message.link && <a href={message.link} target={message.link.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">
+                  {message.source} · {message.label} <ArrowUpRight size={13}/>
+                </a>}
+              </AnswerTyping>
             </div>)}
             {pending && <><p className="question">{pending}</p><p>Consultando o perfil…</p></>}
             {failure && <div>
@@ -202,7 +208,8 @@ export function Hero() {
           {webgl && <div className="orbitControls">
             <button onClick={() => setPaused(!paused)} aria-label={paused ? "Animar visualização" : "Pausar animação"}>{paused ? <Play size={13}/> : <Pause size={13}/>}</button>
             {phase === "thinking" ? "Consultando fontes…" : phase === "done" ? "Resposta pronta."
-              : chat && latest ? latest.source + " · " + latest.label : <><Move size={14}/> Arraste para girar</>}
+              : chat && latest?.topic === "esclarecimento" ? "Aguardando sua resposta."
+                : chat && latest?.label ? latest.source + " · " + latest.label : <><Move size={14}/> Arraste para girar</>}
           </div>}
         </div>
       </div>

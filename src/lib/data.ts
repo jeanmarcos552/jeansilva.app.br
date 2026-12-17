@@ -11,6 +11,8 @@ export const personal = {
   openToWork: "Aberto a oportunidades remotas, híbridas ou presenciais em Goiânia.",
 }
 
+export const recruiterGreeting = "Olá, sou a Ada, assistente do portfólio do Jean. Posso falar sobre a experiência dele, mostrar projetos ou ajudar a marcar uma conversa. O que você gostaria de saber?"
+
 export const stats = [
   { value: "10+", label: "anos em engenharia de software" },
   { value: "10 mil+", label: "usuários mensais em um aplicativo de eventos" },
@@ -79,7 +81,7 @@ export const experiences = [
     role: "Desenvolvedor Sênior Frontend (PJ)",
     company: "Quasar Flash",
     location: "São Paulo, SP",
-    period: "Jul 2021 — Abr 2023",
+    period: "Ago 2021 — Jun 2023",
     current: false,
     highlights: [
       "Produtos web para o setor financeiro em React.js e Next.js com foco em SSR/SSG e performance.",
@@ -87,10 +89,21 @@ export const experiences = [
     ],
   },
   {
+    role: "Desenvolvedor Full Stack",
+    company: "Agência B2",
+    location: "Goiânia, GO",
+    period: "Abr 2021 — Jul 2021",
+    current: false,
+    highlights: [
+      "Desenvolvi produtos digitais para eventos e educação, incluindo uma plataforma para jogos estudantis.",
+      "Trabalhei com PHP, Laravel, JavaScript e MySQL.",
+    ],
+  },
+  {
     role: "Desenvolvedor Full Stack Pleno",
     company: "Interagi Tecnologia",
     location: "Goiânia, GO",
-    period: "Mar 2018 — Fev 2021",
+    period: "Fev 2019 — Mar 2021",
     current: false,
     highlights: [
       "Soluções para órgãos públicos federais (CNMP, CNJ, IPEA, Ministério da Defesa) com foco em escalabilidade e segurança.",
@@ -101,7 +114,7 @@ export const experiences = [
     role: "Desenvolvedor Full Stack",
     company: "B/300",
     location: "Goiânia, GO",
-    period: "Jun 2015 — Fev 2018",
+    period: "Jun 2015 — Jan 2019",
     current: false,
     highlights: [
       "E-commerces e plataformas web com foco em SEO e performance.",

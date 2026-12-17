@@ -187,6 +187,7 @@ footer { font-size: 14px; color: var(--muted); }
 .feed, .ada-feed { scrollbar-width: none; }
 .feed::-webkit-scrollbar, .ada-feed::-webkit-scrollbar { display: none; }
 .chatGreeting [aria-hidden="true"] > span { animation: greeting-fade-in 180ms ease-out both; }
+.adaTyping::after { content: ""; display: inline-block; width: 2px; height: .82em; margin-inline-start: .14em; background: var(--accent); }
 @keyframes greeting-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -252,6 +253,7 @@ form .primary { padding: 0; height: 39px; width: 39px; flex-shrink: 0; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
   .adaTrigger, .adaOrbit svg, .chat, .chatGreeting [aria-hidden="true"] > span { animation: none; }
+  .adaTyping::after { display: none; }
   .highlightWriting > span > span { animation: none; }
   .highlightNav .highlightAuto { display: none; }
   .art[data-phase="thinking"][data-paused="false"] .fallback { animation: none; }

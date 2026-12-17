@@ -1,10 +1,11 @@
 import { experiences, personal, projects, skills } from "./data"
 import { findProjects } from "./github"
+import { conversationReply } from "./ada/conversation"
 
 // Only these public facts can be returned by the model's lookup tool.
 const topics = {
   resumo: {
-    label: "Sobre Jean", link: "#sobre", terms: /jean|quem|resumo|perfil|sobre voce|apresent|experiencia|trajetoria|carreira|contratar|diferencial/,
+    label: "Sobre Jean", link: "#sobre", terms: /\b(?:quem e (?:o )?jean|resumo|perfil profissional|sobre (?:o )?jean|apresentacao|trajetoria|carreira|experiencia (?:geral|profissional))\b/,
     answer: "Jean Marcos é engenheiro de IA na Seja B2 / eFormei desde julho de 2026. Tem mais de dez anos de experiência em software, de sistemas para órgãos públicos a aplicativos usados por milhares de pessoas.",
   },
   agentes: {
@@ -13,7 +14,7 @@ const topics = {
   },
   ada: {
     label: "Ada", link: "#projetos", terms: /\bada\b|assistente|codex|mensagens|whatsapp|exemplo de agente/,
-    answer: "Uso a Ada como assistente pessoal no dia a dia. Com uma mensagem, posso atualizar tarefas no Kanban, acompanhar meus OKRs e consultar ou atualizar meus recebimentos. Antes de alterar uma tarefa, a Ada confere as permissões e pede aprovação.",
+    answer: "Jean usa a Ada no dia a dia para atualizar tarefas no Kanban, acompanhar OKRs e consultar ou atualizar recebimentos. Antes de alterar uma tarefa, a Ada confere as permissões e pede aprovação. Aqui no portfólio, a Ada conversa com recrutadores sobre a carreira dele.",
   },
   facial: {
     label: "Check-in facial", link: "#projetos", terms: /facial|rosto|rekognition|visao computacional|entrada|check.in/,
@@ -21,7 +22,15 @@ const topics = {
   },
   resultados: {
     label: "Resultados", link: "#sobre", terms: /resultado|impacto|nota|formando|avaliac|metrica|release|publicac|melhorou|numero|usuarios/,
-    answer: "No App do Formando, com mais de 10 mil usuários mensais, Jean elevou a avaliação de 2,8 para 4,0 com refatoração, melhorias de desempenho e testes. Também reduziu a publicação de versões de dias para minutos com GitHub Actions e Fastlane.",
+    answer: "No App do Formando, com mais de 10 mil usuários mensais, Jean liderou melhorias de desempenho, refatoração e testes. Nesse período, a avaliação do app subiu de 2,8 para 4,0. Ele também implantou automações com GitHub Actions e Fastlane que reduziram a publicação de versões de dias para minutos.",
+  },
+  desafio: {
+    label: "Experiência mobile", link: "#experiencia", terms: /\b(?:maior desafio|maior dificuldade|situacao dificil|desafio tecnico|manutencao de legado|app legado)\b/,
+    answer: "Um desafio documentado foi melhorar um aplicativo de eventos que já atendia mais de 10 mil usuários por mês. Jean coordenou a equipe, revisou código e trabalhou na correção de falhas e na refatoração. Nesse período, a avaliação do aplicativo passou de 2,8 para 4,0 nas lojas.",
+  },
+  diferencial: {
+    label: "Experiência", link: "#experiencia", terms: /\b(?:pontos? fort[eé]s?|diferencia(?:l|is)|por que contratar)\b/,
+    answer: "Jean combina experiência em produtos web e mobile com engenharia de IA. Já liderou a evolução de aplicativos em produção e hoje usa agentes para automatizar tarefas em sistemas reais, com revisão humana nas ações que precisam dela.",
   },
   lideranca: {
     label: "Liderança", link: "#experiencia", terms: /lider|mentoria|time|equipe|gestao|coorden/,
@@ -43,8 +52,12 @@ const topics = {
     label: "Histórico", link: "#experiencia", terms: /empresas|trabalhou|onde trabalha|historico|quasar|interagi|b2|eformei|cargos/,
     answer: experiences.map(job => job.company + " · " + job.role + " (" + job.period + ")").join("\n"),
   },
+  formacao: {
+    label: "Formação", link: "#sobre", terms: /\b(?:formacao|faculdade|graduacao|graduou|formou|senac|onde (?:ele )?estudou|curso de frontend)\b/,
+    answer: "Jean se graduou em Gestão em Tecnologia da Informação pelo Senac, em Goiânia, entre 2015 e 2017. Em 2019, fez um curso de frontend na Rocketseat.",
+  },
   contato: {
-    label: "Contato", link: "#contato", terms: /contat|email|e-mail|linkedin|disponib|remot|hibrid|goiania|mora|vaga|curriculo|contratacao/,
+    label: "Contato", link: "#contato", terms: /contat|email|e-mail|linkedin|disponib|remot|hibrid|goiania|cidade.*(?:atua|trabalha)|vaga|curriculo|contratacao/,
     answer: personal.openToWork + " Para falar diretamente com Jean, escreva para " + personal.email + " ou use o LinkedIn na seção de contato.",
   },
   desconhecido: {
@@ -64,9 +77,11 @@ function search(text: string): Topic {
     ?? (topics.resumo.terms.test(query) ? "resumo" : "desconhecido")
 }
 
-export function publicProfileAnswer(question: string) {
+export function publicProfileAnswer(question: string, previous = "") {
   if (/\b(sal[aá]rio|ganha|cpf|senha|idade|filh[oa]|endere[çc]o|esposa|pol[ií]tica|religi[aã]o)\b/i.test(question)) return null
-  const topic = search(question)
+  const direct = search(question)
+  const context = previous ? search(previous) : "desconhecido"
+  const topic = ["desconhecido", "resumo", "projetos", "resultados"].includes(direct) && context !== "desconhecido" ? context : direct
   if (topic === "desconhecido") return null
   const { label, answer, link } = topics[topic]
   return { topic, label, answer, link: "/" + link, source: "Portfólio" }
@@ -126,6 +141,8 @@ async function lookup(question: string, previous: string[]) {
 }
 
 export async function askProfile(question: string, previous: string[]) {
+  const social = conversationReply(question, [])
+  if (social) return { ...social, source: "Ada", label: "", link: "" }
   let topic = search(question)
   let source = "Busca local"
   if (/\b(sal[aá]rio|ganha|cpf|senha|idade|filh[oa]|endere[çc]o|esposa|pol[ií]tica|religi[aã]o)\b/i.test(question)) {
