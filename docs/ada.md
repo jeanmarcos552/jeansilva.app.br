@@ -6,11 +6,13 @@ O acesso privado fica em `/ada/painel`. O chat do portfólio fica em `/ada/conve
 
 Use as variáveis de [.env.ada.example](../.env.ada.example). Defina uma senha exclusiva de pelo menos 12 caracteres em `ADA_ADMIN_PASSWORD` e um segredo aleatório com pelo menos 32 caracteres em `ADA_SESSION_SECRET`. É possível gerar o segredo com `openssl rand -hex 32`. Configure `ADA_PUBLIC_URL` com a origem HTTPS real do portfólio. No desenvolvimento local, use a origem HTTP do próprio servidor.
 
+Na prévia em `127.0.0.1:3137`, defina `ADA_LOCAL_ADMIN_PASSWORD` em `.env.local` para usar uma senha própria de pelo menos seis caracteres. Reinicie `npm run preview:local` para aplicar a troca.
+
 A aplicação grava o conteúdo no arquivo `ada.json` dentro de `ADA_DATA_DIR`. No Docker, indique um caminho dentro de um volume persistente, como `/data/ada`, e dê acesso de escrita ao usuário da aplicação. Execute uma instância do Next.js por conjunto de dados. Faça backup do volume antes de trocar de servidor. Preserve o segredo junto da configuração privada para poder reusar a autorização da agenda após a migração.
 
 No GitHub Actions, configure `ADA_ADMIN_PASSWORD` e `ADA_SESSION_SECRET` em **Settings → Environments → production → Environment secrets**. Adicione `ADA_GOOGLE_CLIENT_ID` e `ADA_GOOGLE_CLIENT_SECRET` para usar a agenda. O servidor monta o volume `portfolio-ada` em `/data`. A prévia local usa sua própria base.
 
-A Ada usa o Ollama no servidor para aprofundar a entrevista e responder com base nas fontes. A configuração padrão usa `qwen2.5:3b`. Com o modelo indisponível, o chat ainda responde a cumprimentos, perguntas de contexto, consultas sobre a carreira e cálculos de experiência usando as fontes do portfólio e os registros publicados. A consulta de agenda é independente do Ollama.
+A entrevista privada pode usar GPT-6.2 Sol com o Codex CLI conectado na seção abaixo. O Ollama, configurado por padrão com `qwen2.5:3b`, é opcional. Se ele estiver indisponível, o chat público responde com as fontes do portfólio e os registros publicados. A consulta de agenda funciona separadamente.
 
 Na prévia local, a busca de projetos usa o índice de repositórios públicos em `src/lib/github-public-index.json`. O campo `updated` registra a data da última coleta. Em produção, a busca atualiza os dados pelo GitHub e usa esse índice se a atualização falhar.
 
@@ -21,6 +23,15 @@ Na prévia local, a busca de projetos usa o índice de repositórios públicos e
 3. Abra **Conhecimentos** para criar registros manuais, editar rascunhos, anexar links públicos e escolher o que publicar. Os valores de remuneração só aparecem na resposta salarial aprovada pelo dono do painel.
 4. Em **Tom de voz**, responda aos exemplos de estilo ou escreva instruções. Em **Testar Ada**, simule a pergunta de um recrutador em modo privado, incluindo os rascunhos.
 5. Use **Publicar para recrutadores** para tornar o registro apto a embasar o chat público. Para retirá-lo do chat, volte o registro a rascunho.
+
+### Conectar o Sol à entrevista
+
+1. No painel autenticado, abra **Entrevista → GPT-6.2 Sol · Conectar Codex** e clique em **Gerar código**.
+2. No computador em que o Codex CLI já está conectado com sua conta ChatGPT, abra o terminal do projeto e execute `npm run ada:codex`. Para a prévia local, use `npm run ada:codex -- http://127.0.0.1:3137`.
+3. Cole o código temporário quando solicitado e deixe o terminal aberto. Assim que aparecer **Sol conectado**, envie sua resposta na entrevista. A identificação **Revisão por GPT-6.2 Sol** aparece quando o modelo retorna um rascunho válido.
+4. Edite e salve o rascunho. Use **Conhecimentos → Publicar para recrutadores** após conferir os fatos e o tom. O chat público consulta os registros aprovados.
+
+A conexão dura até duas horas ou até você desconectar no painel. O código autoriza somente o envio e o recebimento de uma revisão privada por vez. O login do Codex fica no computador que executa o comando.
 
 As perguntas salariais têm dois registros separados, um para remuneração atual ou anterior e outro para pretensão. A Ada usa o texto aprovado integralmente. Em perguntas sem base suficiente, ela encaminha o recrutador para contato.
 

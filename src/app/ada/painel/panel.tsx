@@ -15,7 +15,7 @@ type PanelData = {
   schedule: Schedule
   calendar: { connected: boolean; configured: boolean; canBook: boolean }
 }
-type Review = { observation: string; nextQuestion: string; draft: string; assisted: boolean }
+type Review = { observation: string; nextQuestion: string; draft: string; source?: string }
 type Editing = Pick<Entry, "kind" | "title" | "body" | "aliases" | "source"> & Partial<Pick<Entry, "id" | "revision" | "topic">>
 const empty: Editing = { kind: "project", title: "", body: "", aliases: "", source: "" }
 const tabs = ["Entrevista", "Conhecimentos", "Tom de voz", "Agenda", "Testar Ada"] as const
@@ -119,6 +119,54 @@ export function Panel() {
 
 type Run = (action: () => Promise<void>) => Promise<void>
 
+function CodexConnection({ busy, execute }: { busy: boolean; execute: Run }) {
+  const [code, setCode] = useState("")
+  const [connection, setConnection] = useState({ paired: false, online: false })
+  const [open, setOpen] = useState(false)
+  const [origin, setOrigin] = useState("")
+
+  useEffect(() => {
+    if (!open) return
+    let current = true
+    async function update() {
+      try {
+        const status = await panelRequest<typeof connection>({ action: "codex-status" })
+        if (current) setConnection(status)
+      } catch {
+        if (current) setConnection(previous => ({ ...previous, online: false }))
+      }
+    }
+    void update()
+    const timer = setInterval(update, 4000)
+    return () => { current = false; clearInterval(timer) }
+  }, [open])
+
+  const command = origin ? `npm run ada:codex -- ${origin}` : "npm run ada:codex"
+  return <details className="ada-references" onToggle={event => {
+    setOpen(event.currentTarget.open)
+    setOrigin(window.location.origin)
+  }}>
+    <summary>GPT-6.2 Sol · Conectar Codex</summary>
+    <div className="ada-form">
+      <p role="status">{connection.online ? "Sol conectado" : connection.paired ? "Aguardando o terminal" : "Codex desconectado"}</p>
+      {!connection.online && <>
+        <p>No terminal do projeto, execute <code>{command}</code> e informe o código gerado aqui.</p>
+        {connection.paired && code && <label>Código temporário<input value={code} readOnly spellCheck={false}/></label>}
+        <button type="button" className="ada-quiet" disabled={busy} onClick={() => execute(async () => {
+          const { code } = await panelRequest<{ code: string }>({ action: "codex-pair" })
+          setConnection({ paired: true, online: false })
+          setCode(code)
+        })}>{connection.paired ? "Gerar outro código" : "Gerar código"}</button>
+      </>}
+      {connection.paired && <button type="button" className="ada-quiet" disabled={busy} onClick={() => execute(async () => {
+        await panelRequest({ action: "codex-disconnect" })
+        setConnection({ paired: false, online: false })
+        setCode("")
+      })}>Desconectar Codex</button>}
+    </div>
+  </details>
+}
+
 function Interview({ entries, busy, execute, onSaved }: { entries: Entry[]; busy: boolean; execute: Run; onSaved: () => Promise<void> }) {
   const [selected, select] = useState(() => interview.find(item => !entries.some(entry => entry.topic === item.id))?.id ?? interview[0].id)
   const topic = interview.find(item => item.id === selected)!
@@ -166,9 +214,11 @@ function Interview({ entries, busy, execute, onSaved }: { entries: Entry[]; busy
       <details className="ada-references"><summary>Referências da pergunta</summary>
         {topic.sources.map(id => <a key={id} href={sources[id].url} target="_blank" rel="noreferrer">{sources[id].title} ↗</a>)}
       </details>
+      <CodexConnection busy={busy} execute={execute}/>
       <form className="ada-form" onSubmit={ask}>
         <label>Sua resposta<textarea value={response} onChange={event => setResponse(event.target.value)} rows={7} minLength={5} maxLength={7800} required placeholder="Escreva do jeito que falaria numa conversa."/></label>
         {review && <div className="ada-coach">
+          {review.source && <small className="ada-label">Revisão por {review.source}</small>}
           <p>{review.observation}</p>
           <label>{review.nextQuestion}<textarea value={followup} onChange={event => setFollowup(event.target.value)} rows={3} maxLength={2000} placeholder="Complete a resposta, se quiser."/></label>
         </div>}

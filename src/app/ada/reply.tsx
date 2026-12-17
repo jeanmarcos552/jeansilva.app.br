@@ -18,7 +18,7 @@ export function AdaReply({ reply, animate, feed }: { reply: Reply; animate?: boo
         </li>)}
       </ul>}
       {reply.label && <small className="ada-label">{reply.source}</small>}
-      {["contato", "agenda", "sem-fonte", "remuneracao"].includes(reply.topic) && <a className="ada-contact" href={reply.link}>Contato ↗</a>}
+      {["contato", "agenda", "sem-fonte", "remuneracao"].includes(reply.topic) && <a className="ada-contact" href={reply.link}>{reply.topic === "agenda" ? reply.label : "Contato"} ↗</a>}
     </AnswerTyping>
   </div>
 }

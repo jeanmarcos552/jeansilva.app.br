@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 import { calendarConfig } from "@/lib/ada/calendar"
 import { interviewReply } from "@/lib/ada/coach"
+import { authorizeCodex, codexConnection, disconnectCodex, finishCodexReview, nextCodexReview, pairCodex } from "@/lib/ada/codex-review"
 import { answerRecruiter } from "@/lib/ada/replies"
 import { AdaError, readStore, removeEntry, saveEntry, saveSettings, textField, updateStore } from "@/lib/ada/store"
 import { authenticated, failure, json, jsonBody, limit, login, panelConfigured, requireAdmin, sessionCookie } from "@/lib/ada/security"
@@ -26,14 +27,32 @@ export async function POST(request: Request) {
       await login(input.password)
       return json({ ok: true })
     }
+    if (input.action === "codex-poll" || input.action === "codex-complete") {
+      authorizeCodex(request.headers.get("authorization"))
+      limit("codex-worker", 60, 60_000)
+      if (input.action === "codex-poll") return json(nextCodexReview())
+      finishCodexReview(input.id, input.result)
+      return json({ ok: true })
+    }
     await requireAdmin()
     switch (input.action) {
-      case "logout":
-        (await cookies()).delete(sessionCookie)
+      case "logout": {
+        disconnectCodex()
+        const jar = await cookies()
+        jar.delete(sessionCookie)
+        return json({ ok: true })
+      }
+      case "codex-pair":
+        limit("codex-pair", 10, 60_000)
+        return json(pairCodex())
+      case "codex-status":
+        return json(codexConnection())
+      case "codex-disconnect":
+        disconnectCodex()
         return json({ ok: true })
       case "interview":
         limit("interview", 12, 60_000)
-        return json(await interviewReply(input))
+        return json(await interviewReply(input, request.signal))
       case "preview":
         limit("preview", 20, 60_000)
         return json(await answerRecruiter(textField(input.question, 600, 2), [], true))

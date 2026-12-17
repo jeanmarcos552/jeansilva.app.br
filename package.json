@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "preview:local": "node scripts/preview-local.mjs",
+    "ada:codex": "node scripts/ada-codex.mjs",
     "lint": "eslint"
   },
   "dependencies": {

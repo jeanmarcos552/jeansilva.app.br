@@ -1,6 +1,6 @@
 import { experiences, personal, projects, skills } from "./data"
 import { findProjects } from "./github"
-import { conversationReply } from "./ada/conversation"
+import { conversationReply, hypotheticalDecisionReply } from "./ada/conversation"
 
 // Only these public facts can be returned by the model's lookup tool.
 const topics = {
@@ -26,7 +26,7 @@ const topics = {
   },
   desafio: {
     label: "Experiência mobile", link: "#experiencia", terms: /\b(?:maior desafio|maior dificuldade|situacao dificil|desafio tecnico|manutencao de legado|app legado)\b/,
-    answer: "Um desafio documentado foi melhorar um aplicativo de eventos que já atendia mais de 10 mil usuários por mês. Jean coordenou a equipe, revisou código e trabalhou na correção de falhas e na refatoração. Nesse período, a avaliação do aplicativo passou de 2,8 para 4,0 nas lojas.",
+    answer: "O maior desafio foi melhorar o aplicativo de eventos que já atendia mais de 10 mil usuários por mês.\n\nO Jean coordenou a equipe, revisou o código e ajudou a corrigir falhas e refatorar o app. Nesse período, a nota nas lojas subiu de 2,8 para 4,0.",
   },
   diferencial: {
     label: "Experiência", link: "#experiencia", terms: /\b(?:pontos? fort[eé]s?|diferencia(?:l|is)|por que contratar)\b/,
@@ -143,6 +143,8 @@ async function lookup(question: string, previous: string[]) {
 export async function askProfile(question: string, previous: string[]) {
   const social = conversationReply(question, [])
   if (social) return { ...social, source: "Ada", label: "", link: "" }
+  const hypothetical = hypotheticalDecisionReply(question)
+  if (hypothetical) return hypothetical
   let topic = search(question)
   let source = "Busca local"
   if (/\b(sal[aá]rio|ganha|cpf|senha|idade|filh[oa]|endere[çc]o|esposa|pol[ií]tica|religi[aã]o)\b/i.test(question)) {

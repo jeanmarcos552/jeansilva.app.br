@@ -12,7 +12,9 @@ export function secret() {
 
 export function panelConfigured() {
   const passwordLength = process.env.ADA_ADMIN_PASSWORD?.length ?? 0
-  return Boolean(secret() && passwordLength >= 12 && passwordLength <= 512)
+  const localPreview = process.env.ADA_LOCAL_PREVIEW === "1" &&
+    process.env.HOSTNAME === "127.0.0.1" && process.env.ADA_PUBLIC_URL === "http://127.0.0.1:3137"
+  return Boolean(secret() && passwordLength >= (localPreview ? 6 : 12) && passwordLength <= 512)
 }
 
 function constantMatch(left: string, right: string) {

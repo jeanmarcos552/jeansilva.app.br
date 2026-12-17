@@ -16,6 +16,10 @@ process.env.ADA_DATA_DIR = resolve(root, process.env.ADA_DATA_DIR || ".ada-priva
 process.env.HOSTNAME = "127.0.0.1"
 process.env.PORT = "3137"
 process.env.ADA_PUBLIC_URL = "http://127.0.0.1:3137"
+process.env.ADA_LOCAL_PREVIEW = "1"
+if (process.env.ADA_LOCAL_ADMIN_PASSWORD) {
+  process.env.ADA_ADMIN_PASSWORD = process.env.ADA_LOCAL_ADMIN_PASSWORD
+}
 
 cpSync(resolve(root, "public"), resolve(bundle, "public"), { recursive: true })
 cpSync(resolve(root, ".next", "static"), resolve(bundle, ".next", "static"), { recursive: true })

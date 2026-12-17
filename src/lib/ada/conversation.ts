@@ -10,7 +10,26 @@ const internalRequest = /\b(?:api[_ -]?key|chave (?:privada|de api|secreta)|toke
 const offTopic = /\b(?:me (?:conta|conte) um[a]? (?:piada|fofoca)|conte (?:uma|a) piada|vamos (?:jogar|brincar|fofocar)|me entretenha|me divirta|fazer uma brincadeira|qual (?:a previsao do tempo|o seu time)|quem ganhou (?:o jogo|a partida))\b/
 const workAction = /^(?:ada[, ]+)?(?:por favor[, ]+)?(?:atualiz[ae]|alter[ae]|mud[ae]|cri[ae]|exclu[ai]|list[ae]|mostr[ae]|consult[ae]|abr[ae])\b.{0,50}\b(?:kanban|okrs?|recebimentos|(?:minhas|as) tarefas)\b/
 
-export const professionalTone = "Use português brasileiro natural, claro, cordial e direto. Prefira respostas breves com o contexto necessário. Use humor leve quando couber."
+export const professionalTone = "Converse em português brasileiro, com um tom amigável, claro e direto. Comece respondendo à pergunta e conte o que o Jean fez com frases curtas. Use linguagem do dia a dia, como 'a nota do app subiu', e evite expressões burocráticas como 'um desafio documentado'. Use humor leve quando couber."
+
+const imaginedScenario = /\b(?:hipoteticamente|(?:cenarios?|situacao|situacoes|casos?) (?:hipotetic[oa]s?|fictici[oa]s?)|(?:imagine|suponha|vamos supor) que|se (?:o jean |ele |voce )?(?:tivesse|fosse|estivesse|precisasse|houvesse|ocorresse|recebesse|enfrentasse|acontecesse))\b/
+const hypotheticalAction = /\b(?:faria|agiria|reagiria|decidiria|tomaria|escolheria|priorizaria|definiria|avaliaria|planejaria|organizaria|resolveria|lidaria|conduziria|usaria|adotaria|implementaria|gerenciaria|(?:qual seria|quais seriam) (?:(?:a|o|as|os) )?(?:(?:seu|sua|seus|suas) )?(?:abordagem|estrategia|decisao|primeir[oa]s? (?:passos?|acao|acoes)|passo a passo))\b/
+const scenarioSetup = /\b(?:num|numa|em um|em uma|diante de um|diante de uma) (?:projeto|cenario|situacao|caso)\b.{0,100}\b(?:que|onde|com)\b/
+const asksForProcess = /\b(?:passos?|passo a passo|tomada de de(?:cis|sic)ao|como (?:decidir|agir|priorizar|escolher))\b/
+const livedExperience = /\b(?:trabalhou|participou|atuou|liderou|passou|vivenciou|aconteceu|fez|decidiu|tomou)\b/
+
+export function hypotheticalDecisionReply(question: string) {
+  const text = plain(question).replace(/\s+/g, " ")
+  const scenario = imaginedScenario.test(text) || (scenarioSetup.test(text) && asksForProcess.test(text))
+  if (!hypotheticalAction.test(text) && !(scenario && !livedExperience.test(text))) return null
+  return {
+    topic: "agenda",
+    source: "Ada",
+    label: "Agendar conversa",
+    link: "/#contato",
+    answer: "Aqui no portfólio, conto o que o Jean já viveu na carreira, quanto tempo ele tem de experiência e quais tecnologias usou. Para explicar como ele tomaria uma decisão nesse cenário, vale conversar diretamente com ele. Qual dia e horário funcionam melhor para você?",
+  }
+}
 
 export function withoutGreeting(question: string) {
   const message = question.normalize("NFC").trim()
