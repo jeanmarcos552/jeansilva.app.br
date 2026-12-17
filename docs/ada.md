@@ -10,7 +10,7 @@ A aplicação grava o conteúdo no arquivo `ada.json` dentro de `ADA_DATA_DIR`. 
 
 No GitHub Actions, configure `ADA_ADMIN_PASSWORD` e `ADA_SESSION_SECRET` em **Settings → Environments → production → Environment secrets**. Adicione `ADA_GOOGLE_CLIENT_ID` e `ADA_GOOGLE_CLIENT_SECRET` para usar a agenda. O servidor monta o volume `portfolio-ada` em `/data`. A prévia local usa sua própria base.
 
-A Ada usa o Ollama no servidor para aprofundar a entrevista e responder com base nas fontes. A configuração padrão usa `qwen2.5:3b`. Com o modelo indisponível, o site devolve respostas literais aprovadas e resultados da busca no material publicado. A consulta de agenda é independente do Ollama.
+A Ada usa o Ollama no servidor para aprofundar a entrevista e responder com base nas fontes. A configuração padrão usa `qwen2.5:3b`. Com o modelo indisponível, o chat ainda responde a cumprimentos, perguntas de contexto, consultas sobre a carreira e cálculos de experiência usando as fontes do portfólio e os registros publicados. A consulta de agenda é independente do Ollama.
 
 Na prévia local, a busca de projetos usa o índice de repositórios públicos em `src/lib/github-public-index.json`. O campo `updated` registra a data da última coleta. Em produção, a busca atualiza os dados pelo GitHub e usa esse índice se a atualização falhar.
 
@@ -23,6 +23,10 @@ Na prévia local, a busca de projetos usa o índice de repositórios públicos e
 5. Use **Publicar para recrutadores** para tornar o registro apto a embasar o chat público. Para retirá-lo do chat, volte o registro a rascunho.
 
 As perguntas salariais têm dois registros separados, um para remuneração atual ou anterior e outro para pretensão. A Ada usa o texto aprovado integralmente. Em perguntas sem base suficiente, ela encaminha o recrutador para contato.
+
+Em **Conhecimentos**, use **Importar base de carreira (.md)** para dividir o documento numerado em registros de trajetória, competências e projetos. A Ada consulta os rascunhos em **Testar Ada**. Publique apenas os registros que podem embasar o chat público. Reimportar o mesmo conteúdo preserva as edições e publicações existentes. Para estimar o tempo de uso de uma tecnologia, a Ada soma os meses dos empregos em que ela aparece na stack. Meses sobrepostos contam uma vez. Novos registros de trajetória publicados com o formato da base podem atualizar o cálculo.
+
+A Ada do portfólio fala sobre Jean em terceira pessoa e usa as mensagens recentes para entender perguntas como “e quanto tempo?”. Quando há mais de um assunto possível, ela pede que a pessoa especifique. Pedidos de dados pessoais ou internos recebem uma resposta de privacidade. Uma ofensa recebe um redirecionamento breve, com humor leve no primeiro caso. As funções de trabalho da Ada são descritas no portfólio como projeto.
 
 ## Google Agenda
 

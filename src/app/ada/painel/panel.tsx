@@ -22,8 +22,8 @@ const tabs = ["Entrevista", "Conhecimentos", "Tom de voz", "Agenda", "Testar Ada
 type Tab = typeof tabs[number]
 const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 
-async function panelRequest<T>(body?: object): Promise<T> {
-  const response = await fetch("/api/ada/panel", body ? {
+async function panelRequest<T>(body?: object, path = "/api/ada/panel"): Promise<T> {
+  const response = await fetch(path, body ? {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Ada-Panel": "1" },
     body: JSON.stringify(body),
@@ -199,6 +199,21 @@ function Knowledge({ entries, busy, execute, onChanged }: { entries: Entry[]; bu
   const list = entries.filter(entry => (filter === "all" || entry.status === filter) &&
     (entry.title + " " + entry.aliases).toLowerCase().includes(search.trim().toLowerCase()))
   const entry = entries.find(item => item.id === editing.id)
+  function importMarkdown(file: File) {
+    void execute(async () => {
+      if (!/\.md$/i.test(file.name) || file.size > 120_000) {
+        throw new Error("Escolha um arquivo .md de até 120 KB.")
+      }
+      const result = await panelRequest<{ imported: number; duplicates: number }>(
+        { markdown: await file.text() }, "/api/ada/panel/import",
+      )
+      setFilter("draft")
+      setSearch("")
+      await onChanged(result.imported
+        ? `${result.imported} registros importados como rascunho. Revise antes de publicar.`
+        : "Os registros desse arquivo já foram importados.")
+    })
+  }
   function save(status: Status) {
     void execute(async () => {
       const saved = await panelRequest<Entry>({ action: "save", ...editing, status })
@@ -215,6 +230,14 @@ function Knowledge({ entries, busy, execute, onChanged }: { entries: Entry[]; bu
           <option value="all">Todos</option><option value="draft">Rascunhos</option><option value="published">Publicados</option>
         </select></div>
       <button className="ada-primary" disabled={busy} onClick={() => { setEditing(empty); setConfirm(false) }}>+ Novo conhecimento</button>
+      <label className="ada-form">Importar base de carreira (.md)
+        <input type="file" accept=".md,text/markdown" disabled={busy} onChange={event => {
+          const file = event.currentTarget.files?.[0]
+          event.currentTarget.value = ""
+          if (file) importMarkdown(file)
+        }}/>
+        <small>Os registros entram como rascunhos para revisão.</small>
+      </label>
       {!list.length && <p>Nenhum registro nesta lista.</p>}
       {list.map(item => <button type="button" key={item.id} className={editing.id === item.id ? "active" : ""} aria-pressed={editing.id === item.id} disabled={busy} onClick={() => { setEditing(item); setConfirm(false) }}>
         <span>{item.title}</span><small>{item.status === "published" ? "Publicado" : "Rascunho"}</small>

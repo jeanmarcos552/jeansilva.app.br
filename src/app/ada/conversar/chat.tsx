@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { AdaReply } from "../reply"
 import type { Reply } from "@/lib/ada/replies"
+import { recruiterGreeting } from "@/lib/data"
 
 const suggestions = ["Como foi sua trajetória profissional?", "Conte sobre um projeto de IA.", "Podemos marcar uma conversa?"]
 
 export function RecruitingChat() {
-  const [turns, setTurns] = useState<{ question: string; reply: Reply }[]>([])
+  const [turns, setTurns] = useState<{ id: number; question: string; reply: Reply }[]>([])
   const [pending, setPending] = useState("")
   const [input, setInput] = useState("")
   const [failure, setFailure] = useState<{ question: string; message: string }>()
   const scroll = useRef<HTMLDivElement>(null)
   const request = useRef<AbortController | null>(null)
+  const nextTurnId = useRef(0)
 
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
@@ -31,7 +33,7 @@ export function RecruitingChat() {
       const result = await fetch("/api/ada/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history: turns.slice(-3).map(turn => turn.question) }),
+        body: JSON.stringify({ question, history: turns.slice(-6).map(turn => turn.question) }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(26000)]),
       })
       if (!result.ok) {
@@ -42,7 +44,8 @@ export function RecruitingChat() {
         return
       }
       const reply: Reply = await result.json()
-      setTurns(previous => [...previous.slice(-29), { question, reply }])
+      const id = ++nextTurnId.current
+      setTurns(previous => [...previous.slice(-29), { id, question, reply }])
     } catch (issue) {
       if (!controller.signal.aborted) {
         const message = issue instanceof TypeError ? "Perdi a conexão com o servidor."
@@ -63,10 +66,10 @@ export function RecruitingChat() {
 
   return <div className="ada-card ada-chat">
     <div className="ada-feed" role="log" aria-live="polite" ref={scroll} tabIndex={0}>
-      <p>Olá, sou a Ada. Posso contar sobre os projetos do Jean, falar sobre a experiência dele ou sugerir um horário para vocês conversarem.</p>
-      {turns.map((turn, index) => <div key={index}>
+      <p>{recruiterGreeting}</p>
+      {turns.map((turn, index) => <div key={turn.id}>
         <p className="ada-question">{turn.question}</p>
-        <AdaReply reply={turn.reply}/>
+        <AdaReply reply={turn.reply} animate={index === turns.length - 1} feed={scroll}/>
       </div>)}
       {pending && <><p className="ada-question">{pending}</p><p role="status">Consultando as fontes…</p></>}
       {failure && <div>
